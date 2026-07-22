@@ -73,7 +73,7 @@ func textDocumentHover(context *glsp.Context, params *protocol.HoverParams) (*pr
 	return &protocol.Hover{
 		Contents: protocol.MarkupContent{
 			Kind:  protocol.MarkupKindPlainText,
-			Value: "Hello from the server",
+			Value: "Debug",
 		},
 	}, nil
 }
