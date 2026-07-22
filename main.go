@@ -29,7 +29,6 @@ func main() {
 		SetTrace:    setTrace,
 
 		// Custom things I'm working on
-		TextDocumentHover:      textDocumentHover,
 		TextDocumentDidOpen:    TextDocumentDidOpen,
 		TextDocumentDidChange:  TextDocumentDidChange,
 		TextDocumentCompletion: TextDocumentCompletion,
@@ -42,7 +41,6 @@ func main() {
 
 func initialize(context *glsp.Context, params *protocol.InitializeParams) (any, error) {
 	capabilities := handler.CreateServerCapabilities()
-	capabilities.HoverProvider = true
 	capabilities.TextDocumentSync = protocol.TextDocumentSyncKindFull
 
 	return protocol.InitializeResult{
@@ -67,13 +65,4 @@ func shutdown(context *glsp.Context) error {
 func setTrace(context *glsp.Context, params *protocol.SetTraceParams) error {
 	protocol.SetTraceValue(params.Value)
 	return nil
-}
-
-func textDocumentHover(context *glsp.Context, params *protocol.HoverParams) (*protocol.Hover, error) {
-	return &protocol.Hover{
-		Contents: protocol.MarkupContent{
-			Kind:  protocol.MarkupKindPlainText,
-			Value: "Debug",
-		},
-	}, nil
 }
