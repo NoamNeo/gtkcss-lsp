@@ -40,8 +40,13 @@ func main() {
 }
 
 func initialize(context *glsp.Context, params *protocol.InitializeParams) (any, error) {
+	completionOptions := protocol.CompletionOptions{
+		TriggerCharacters: []string{"@"},
+	}
+
 	capabilities := handler.CreateServerCapabilities()
 	capabilities.TextDocumentSync = protocol.TextDocumentSyncKindFull
+	capabilities.CompletionProvider = &completionOptions
 
 	return protocol.InitializeResult{
 		Capabilities: capabilities,
