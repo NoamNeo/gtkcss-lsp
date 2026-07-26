@@ -89,9 +89,9 @@ func getRGBValues(hex string) (protocol.Decimal, protocol.Decimal, protocol.Deci
 		return 0, 0, 0, err
 	}
 
-	r := protocol.Decimal(((val >> 16) & 0xFF) / 255.0)
-	g := protocol.Decimal(((val >> 8) & 0xFF) / 255.0)
-	b := protocol.Decimal((val & 0xFF) / 255.0)
+	r := protocol.Decimal(float64(((val >> 16) & 0xFF)) / 255.0)
+	g := protocol.Decimal(float64(((val >> 8) & 0xFF)) / 255.0)
+	b := protocol.Decimal(float64((val & 0xFF)) / 255.0)
 	return r, g, b, nil
 }
 
