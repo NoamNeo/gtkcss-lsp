@@ -98,14 +98,47 @@ func getRGBValues(hex string) (protocol.Decimal, protocol.Decimal, protocol.Deci
 func getColorMap(document string) map[protocol.Range]protocol.Color {
 	var colorMap = make(map[protocol.Range]protocol.Color)
 	documentByLine := strings.Split(document, "\n")
+	var variableColor = make(map[string]protocol.Color)
 	for number, line := range documentByLine {
-		matches := hexRegex.FindAllStringIndex(line, -1)
-		for _, val := range matches {
+		defineMatches := hexRegex.FindAllStringIndex(line, -1)
+		var tmpColor protocol.Color
+		for _, val := range defineMatches {
 			r, g, b, _ := getRGBValues(line[val[0]:val[1]])
+			tmpColor = protocol.Color{Red: r, Green: g, Blue: b, Alpha: 1}
 			colorMap[protocol.Range{
-				Start: protocol.Position{Line: protocol.UInteger(number), Character: protocol.UInteger(val[0])},
-				End:   protocol.Position{Line: protocol.UInteger(number), Character: protocol.UInteger(val[1])},
-			}] = protocol.Color{Red: r, Green: g, Blue: b, Alpha: 1}
+				Start: protocol.Position{
+					Line:      protocol.UInteger(number),
+					Character: protocol.UInteger(val[0]),
+				},
+				End: protocol.Position{
+					Line:      protocol.UInteger(number),
+					Character: protocol.UInteger(val[1]),
+				},
+			}] = tmpColor
+			// TODO: Make a function for this utility
+			if words := strings.Fields(line); strings.Contains(line, "@define-color") && len(words) > 1 {
+				var builder strings.Builder
+				builder.WriteString("@")
+				builder.WriteString(words[1])
+				variableColor[builder.String()] = tmpColor
+			}
+		}
+		if defineMatches == nil {
+			for key, value := range variableColor {
+				var varRegex = regexp.MustCompile(key)
+				if location := varRegex.FindAllStringIndex(line, -1); location != nil {
+					colorMap[protocol.Range{
+						Start: protocol.Position{
+							Line:      protocol.UInteger(number),
+							Character: protocol.UInteger(location[0][0]),
+						},
+						End: protocol.Position{
+							Line:      protocol.UInteger(number),
+							Character: protocol.UInteger(location[0][1]),
+						},
+					}] = value
+				}
+			}
 		}
 
 	}
