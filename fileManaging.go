@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"os"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/tliron/glsp"
@@ -12,6 +14,8 @@ import (
 	// See CommonLog for other options: https://github.com/tliron/commonlog
 	_ "github.com/tliron/commonlog/simple"
 )
+
+var hexRegex = regexp.MustCompile(`#?[0-9a-fA-F]{6}\b`)
 
 var documents = make(map[string]string)
 var documentVariables = make(map[string][]string)
@@ -73,4 +77,83 @@ func TextDocumentCompletion(context *glsp.Context, params *protocol.CompletionPa
 		})
 	}
 	return completionItems, nil
+}
+
+func getRGBValues(hex string) (protocol.Decimal, protocol.Decimal, protocol.Decimal, error) {
+	if len(hex) > 0 && hex[0] == '#' {
+		hex = hex[1:]
+	}
+
+	val, err := strconv.ParseUint(hex, 16, 32)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+
+	r := protocol.Decimal(float64(((val >> 16) & 0xFF)) / 255.0)
+	g := protocol.Decimal(float64(((val >> 8) & 0xFF)) / 255.0)
+	b := protocol.Decimal(float64((val & 0xFF)) / 255.0)
+	return r, g, b, nil
+}
+
+func getColorMap(document string) map[protocol.Range]protocol.Color {
+	var colorMap = make(map[protocol.Range]protocol.Color)
+	documentByLine := strings.Split(document, "\n")
+	var variableColor = make(map[string]protocol.Color)
+	for number, line := range documentByLine {
+		defineMatches := hexRegex.FindAllStringIndex(line, -1)
+		var tmpColor protocol.Color
+		for _, val := range defineMatches {
+			r, g, b, _ := getRGBValues(line[val[0]:val[1]])
+			tmpColor = protocol.Color{Red: r, Green: g, Blue: b, Alpha: 1}
+			colorMap[protocol.Range{
+				Start: protocol.Position{
+					Line:      protocol.UInteger(number),
+					Character: protocol.UInteger(val[0]),
+				},
+				End: protocol.Position{
+					Line:      protocol.UInteger(number),
+					Character: protocol.UInteger(val[1]),
+				},
+			}] = tmpColor
+			// TODO: Make a function for this utility
+			if words := strings.Fields(line); strings.Contains(line, "@define-color") && len(words) > 1 {
+				var builder strings.Builder
+				builder.WriteString("@")
+				builder.WriteString(words[1])
+				variableColor[builder.String()] = tmpColor
+			}
+		}
+		if defineMatches == nil {
+			for key, value := range variableColor {
+				var varRegex = regexp.MustCompile(key)
+				if location := varRegex.FindAllStringIndex(line, -1); location != nil {
+					colorMap[protocol.Range{
+						Start: protocol.Position{
+							Line:      protocol.UInteger(number),
+							Character: protocol.UInteger(location[0][0]),
+						},
+						End: protocol.Position{
+							Line:      protocol.UInteger(number),
+							Character: protocol.UInteger(location[0][1]),
+						},
+					}] = value
+				}
+			}
+		}
+
+	}
+	return colorMap
+}
+
+func TextDocumentColor(context *glsp.Context, params *protocol.DocumentColorParams) ([]protocol.ColorInformation, error) {
+	fmt.Fprintf(os.Stderr, "TextDocumentColor has been called for file %s", params.TextDocument.URI)
+	colorMap := getColorMap(documents[params.TextDocument.URI])
+	var colorInfo []protocol.ColorInformation
+	for key, val := range colorMap {
+		colorInfo = append(colorInfo, protocol.ColorInformation{
+			Range: key,
+			Color: val,
+		})
+	}
+	return colorInfo, nil
 }

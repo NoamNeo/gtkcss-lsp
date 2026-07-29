@@ -32,6 +32,7 @@ func main() {
 		TextDocumentDidOpen:    TextDocumentDidOpen,
 		TextDocumentDidChange:  TextDocumentDidChange,
 		TextDocumentCompletion: TextDocumentCompletion,
+		TextDocumentColor:      TextDocumentColor,
 	}
 
 	server := server.NewServer(&handler, lsName, false)
@@ -47,6 +48,7 @@ func initialize(context *glsp.Context, params *protocol.InitializeParams) (any, 
 	capabilities := handler.CreateServerCapabilities()
 	capabilities.TextDocumentSync = protocol.TextDocumentSyncKindFull
 	capabilities.CompletionProvider = &completionOptions
+	capabilities.ColorProvider = true
 
 	return protocol.InitializeResult{
 		Capabilities: capabilities,
