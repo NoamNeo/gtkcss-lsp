@@ -25,16 +25,13 @@ The Lsp client I developed for was Neovim's lsp client, specifically for Lazyvim
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "css",
   callback = function(args)
-    local path = vim.api.nvim_buf_get_name(args.buf)
-    if path:find("waybar", 1, true) then
-      vim.lsp.start({
-        name = "gtkcss-lsp",
-        -- Use this is you don't have your ~/go/bin in your $PATH
-        -- cmd = { vim.fn.expand("~/go/bin/gtkcss-lsp") },
-        cmd { "gtkcss-lsp" },
-        root_dir = vim.fs.dirname(path),
-      })
-    end
+    vim.lsp.start({
+      name = "gtkcss-lsp",
+      -- Use this is you don't have your ~/go/bin in your $PATH
+      -- cmd = { vim.fn.expand("~/go/bin/gtkcss-lsp") },
+      cmd { "gtkcss-lsp" },
+      root_dir = vim.fs.dirname(path),
+    })
   end,
 })
 
