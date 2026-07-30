@@ -76,6 +76,20 @@ func TextDocumentCompletion(context *glsp.Context, params *protocol.CompletionPa
 			Label: variable,
 		})
 	}
+	cssCatalog := LoadCatalog()
+
+	if len(cssCatalog) != 0 {
+		for _, property := range cssCatalog {
+			completionItems = append(completionItems, protocol.CompletionItem{
+				Label:  property.Name,
+				Detail: &property.Description,
+			})
+		}
+		fmt.Fprintln(os.Stderr, "css catalog is loaded")
+	} else {
+		fmt.Fprintln(os.Stderr, "css catalog is empty")
+	}
+
 	return completionItems, nil
 }
 
